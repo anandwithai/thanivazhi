@@ -50,7 +50,7 @@ systemDark.addEventListener("change", changeAppearance);
 class Marker {
   constructor({ element }) {
     let node = element || el("div", "", "destination");
-    let size = node.className === "friend" ? 44 : 22;
+    let size = 22;
     this.marker = L.marker([0, 0], {
       icon: L.divIcon({
         html: node,
@@ -89,7 +89,109 @@ let here,
   index = 0,
   epoch = 0,
   lastRoute = 0;
-const me = new Marker({ element: el("div", "", "me") });
+const myDot = el("div", "", "me");
+const myTag = el("span", "", "live-name");
+myDot.append(myTag);
+const me = new Marker({ element: myDot });
+// Separate nearby labels without displacing anyone's GPS dot.
+function arrangeNames() {
+  const used = [];
+  const tags = Array.from(document.querySelectorAll(".live-name:not(:empty)"));
+  const markers = tags.map((tag) => tag.parentElement.getBoundingClientRect());
+  const limit = $("sheet").getBoundingClientRect().top;
+  tags.forEach((tag, i) => {
+    const r = markers[i],
+      x = r.left + r.width / 2,
+      y = r.top + r.height / 2;
+    const w = tag.offsetWidth,
+      h = tag.offsetHeight;
+    const shift = Math.max(
+      5 + w / 2 - x,
+      Math.min(innerWidth - 5 - w / 2 - x, 0),
+    );
+    let dy = -24 - h / 2;
+    for (let n = 0; n < 16; n++) {
+      const v = (n % 2 ? 1 : -1) * (19 + h / 2 + Math.floor(n / 2) * (h + 4));
+      const box = {
+        left: x + shift - w / 2,
+        right: x + shift + w / 2,
+        top: y + v - h / 2,
+        bottom: y + v + h / 2,
+      };
+      if (box.top < 5 || box.bottom > limit - 4) continue;
+      if (
+        [...used, ...markers].some(
+          (b) =>
+            box.right + 3 > b.left &&
+            box.left - 3 < b.right &&
+            box.bottom + 3 > b.top &&
+            box.top - 3 < b.bottom,
+        )
+      )
+        continue;
+      used.push(box);
+      dy = v;
+      break;
+    }
+    tag.style.transform =
+      "translate(-50%,-50%) translate(" + shift + "px," + dy + "px)";
+  });
+}
+map.on("moveend tagschanged layeradd layerremove", arrangeNames);
+function cleanName(value) {
+  if (typeof value !== "string") return "";
+  return Array.from(
+    value
+      .slice(0, 100)
+      .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/gu, "")
+      .trim()
+      .replace(/\s+/gu, " "),
+  )
+    .slice(0, 28)
+    .join("");
+}
+let myName = "";
+try {
+  myName = cleanName(localStorage.getItem("displayName"));
+} catch {}
+$("displayName").value = myTag.textContent = myName;
+$("displayName").oninput = () => {
+  $("displayName").setCustomValidity("");
+  $("profile").querySelector("button").textContent = "Save";
+};
+function saveName() {
+  const input = $("displayName");
+  const name = cleanName(input.value);
+  if (!name) {
+    input.setCustomValidity("Enter your name to continue.");
+    input.focus();
+    input.reportValidity();
+    return false;
+  }
+  input.value = name;
+  const changed = name !== myName;
+  myName = myTag.textContent = name;
+  try {
+    localStorage.setItem("displayName", name);
+    $("savedName").textContent =
+      "Saved on this device. Visible when you request or share a location.";
+  } catch {
+    $("savedName").textContent = "Name saved for this session only.";
+  }
+  if (changed) {
+    for (const l of links) if (!l.incoming && l.c.open) l.c.send({ name });
+    broadcast();
+    map.fire("tagschanged");
+  }
+  return true;
+}
+$("profile").onsubmit = (e) => {
+  e.preventDefault();
+  if (saveName()) {
+    $("displayName").blur();
+    $("profile").querySelector("button").textContent = "Saved";
+  }
+};
 const fresh = () => here && Date.now() - fix < 30000;
 const distance = (a, b) => map.distance(latlng(a), latlng(b));
 const fmt = (m) =>
@@ -135,6 +237,7 @@ function onGPS(pos) {
   fix = pos.timestamp;
   me.setLngLat(here);
   if (!map.hasLayer(me.marker)) me.addTo(map);
+  if (myName) map.fire("tagschanged");
   $("status").textContent = "GPS · ±" + fmt(pos.coords.accuracy);
   if (follow) center(here, active ? 17 : map.getZoom());
   if (active) update();
@@ -186,7 +289,7 @@ function row(...items) {
   r.append(...items);
   return r;
 }
-function select(coords, label) {
+function select(coords, label, dropped = false) {
   reset();
   follow = false;
   dest = coords;
@@ -205,10 +308,23 @@ function select(coords, label) {
       btn("Driving directions", () => route(false), "primary"),
     ),
   );
-  center(coords);
+  if (!dropped) return center(coords);
+  // Keep the current scale and move only far enough to clear the controls.
+  const point = map.latLngToContainerPoint(latlng(coords));
+  const sheet = $("sheet").getBoundingClientRect();
+  const tools = $("tools").getBoundingClientRect();
+  const bottom = point.x < sheet.right + 16 ? sheet.top - 20 : innerHeight - 24;
+  const y = Math.min(Math.max(80, bottom), Math.max(80, point.y));
+  const right =
+    y > tools.top - 16 && y < tools.bottom + 16
+      ? tools.left - 20
+      : innerWidth - 18;
+  const x = Math.min(right, Math.max(18, point.x));
+  if (x !== point.x || y !== point.y)
+    map.panBy([point.x - x, point.y - y], { animate: false });
 }
 map.on("click", (e) => {
-  if (!active) select([e.latlng.lng, e.latlng.lat], "Dropped pin");
+  if (!active) select([e.latlng.lng, e.latlng.lat], "Dropped pin", true);
 });
 $("query").oninput = () => {
   epoch++;
@@ -407,7 +523,10 @@ function refresh() {
   for (let l of links) {
     let box = el("div"),
       label = l.c.peer.slice(6);
-    box.append(el("strong", label));
+    box.append(
+      el("strong", l.name || "Friend"),
+      el("small", "Session code · " + label),
+    );
     let state = el("small", "Connecting…");
     box.append(state);
     let buttons = row();
@@ -422,6 +541,7 @@ function refresh() {
         btn(
           "Share for 30 min",
           () => {
+            if (!saveName()) return;
             if (!fresh()) {
               locate();
               state.textContent = "Allow GPS, then tap Share again";
@@ -472,7 +592,7 @@ function broadcast() {
   if (document.hidden || !fresh()) return;
   for (let l of links)
     if (l.incoming && l.until > Date.now() && l.c.open)
-      l.c.send({ point: here });
+      l.c.send({ point: here, name: myName });
 }
 function attach(c, incoming) {
   if (
@@ -489,12 +609,21 @@ function attach(c, incoming) {
   c.on("close", () => drop(l));
   c.on("error", () => drop(l));
   c.on("open", () => {
+    if (!incoming && links.has(l)) c.send({ name: myName });
     refresh();
     if (incoming && !$("friends").open)
       note("New location request · open Friends");
   });
   c.on("data", (data) => {
-    if (incoming || !links.has(l)) return;
+    if (!links.has(l)) return;
+    const name = cleanName(data?.name);
+    if (incoming) {
+      if (name && name !== l.name) {
+        l.name = name;
+        refresh();
+      }
+      return;
+    }
     let p = data?.point;
     if (
       !Array.isArray(p) ||
@@ -506,11 +635,17 @@ function attach(c, incoming) {
       return;
     l.pos = p;
     l.seen = Date.now();
-    if (!l.marker)
-      l.marker = new Marker({
-        element: el("div", c.peer.slice(-3), "friend"),
-      });
-    l.marker.setLngLat(p).addTo(map);
+    l.name = name || l.name || "Friend";
+    if (!l.marker) {
+      const dot = el("div", "", "friend");
+      l.tag = el("span", "", "live-name");
+      dot.append(l.tag);
+      l.marker = new Marker({ element: dot });
+    }
+    l.tag.textContent = l.name;
+    l.marker.setLngLat(p);
+    if (!map.hasLayer(l.marker.marker)) l.marker.addTo(map);
+    map.fire("tagschanged");
     refresh();
   });
 }
@@ -561,6 +696,7 @@ $("join").onsubmit = (e) => {
     input.reportValidity();
     return;
   }
+  if (!saveName()) return;
   attach(peer.connect("vazhi-" + id, { reliable: true }), false);
   input.value = "";
 };

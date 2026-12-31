@@ -237,11 +237,7 @@ small {
 .friend {
   background: #793ddb;
   color: white;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  font-weight: bold;
+  position: relative;
   box-shadow: 0 2px 9px #2224;
 }
 #stop,
@@ -484,4 +480,51 @@ small {
   box-shadow:
     0 0 0 9px #14aaff35,
     0 0 20px #009dff;
+}
+
+.me,
+.friend {
+  position: relative;
+  width: 22px;
+  height: 22px;
+}
+.live-name {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  max-width: min(190px, 50vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 5px 10px;
+  border-radius: 12px;
+  color: white;
+  background: #103965;
+  border: 1px solid #60c8ff;
+  box-shadow: 0 2px 8px #0006;
+  font:
+    600 13px/1.25 -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  pointer-events: none;
+  unicode-bidi: plaintext;
+}
+.live-name:empty {
+  display: none;
+}
+.friend .live-name {
+  background: #392459;
+  border-color: #bf99ff;
+}
+#friends label {
+  display: block;
+  margin-top: 16px;
+  font-weight: 600;
+}
+#profile {
+  margin: 8px 0;
+}
+#connections strong {
+  overflow-wrap: anywhere;
 }

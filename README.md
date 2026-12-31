@@ -10,7 +10,7 @@ Allow location access, search with Enter or drop a pin. Select Driving direction
 
 ## Friends
 
-Open Friends on both devices. The person requesting access enters the other device's code. Verify the requester's full code over a trusted channel before accepting. Codes identify sessions, not people. Verify the last three characters on each marker. Sharing is one-way for up to 30 minutes per approval. Stop removes a connection. End session closes all. Keep both pages open. Hidden pages pause sending and may resume while approval is valid. A recipient can record locations. Direct WebRTC connections can fail on restricted networks.
+Open Friends on both devices. The person requesting access enters the other device's code. Verify the requester's full code over a trusted channel before accepting. Codes identify sessions, not people. Set your display name under Friends. Names are self-chosen and saved on each device. A request sends the requester’s name. Approved GPS updates include the sharer’s name. Verify the full session code before approving. Sharing is one-way for up to 30 minutes per approval. Stop removes a connection. End session closes all. Keep both pages open. Hidden pages pause sending and may resume while approval is valid. A recipient can record locations. Direct WebRTC connections can fail on restricted networks.
 
 ## Data and services
 

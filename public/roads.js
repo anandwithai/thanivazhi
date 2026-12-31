@@ -205,7 +205,7 @@ const Roads = (() => {
         items = [];
       const bounds = map.getContainer().getBoundingClientRect();
       const obstacles = document.querySelectorAll(
-        "header,#people,#tools,#sheet,.me,.friend,.destination",
+        "header,#people,#tools,#sheet,.me,.friend,.live-name,.destination",
       );
       for (const el of obstacles) {
         const r = el.getBoundingClientRect();
@@ -289,7 +289,7 @@ const Roads = (() => {
       canvas.dataset.count = names.size;
     }
     tiles.on("tileload tileunload recolored", schedule);
-    map.on("moveend zoomend resize layeradd layerremove", schedule);
+    map.on("moveend zoomend resize layeradd layerremove tagschanged", schedule);
     new ResizeObserver(schedule).observe(document.getElementById("sheet"));
     schedule();
   }
