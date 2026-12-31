@@ -17,102 +17,61 @@ function note(s) {
   clearTimeout(timer);
   timer = setTimeout(() => ($("notice").hidden = true), 4500);
 }
-let map,
-  raster = typeof L !== "undefined" && matchMedia("(max-width: 739px), (pointer: coarse)").matches,
-  tiles,
-  line;
-const mapStyle = () => "https://tiles.openfreemap.org/styles/" +
-  (document.documentElement.dataset.theme === "dark" ? "dark" : "liberty");
+let line;
 const latlng = (p) => [p[1], p[0]];
-if (!raster) try {
-  map = new maplibregl.Map({
-    container: "map",
-    style: mapStyle(),
-    center: [77.5946, 12.976],
-    zoom: 14,
-    pitchWithRotate: false,
-    touchPitch: false,
-    maxPitch: 0,
-    dragRotate: false,
-  });
-  map.touchZoomRotate.disableRotation();
-  map.on("error", () => {
-    if (!map.isStyleLoaded() && !map.getStyle()?.layers?.length)
-      note("Map unavailable. Check your connection and reload.");
-  });
-} catch {
-  raster = true;
-}
-if (raster) {
-  $("map").replaceChildren();
-  $("map").className = "";
-  map = L.map("map", { zoomControl: false }).setView([12.976, 77.5946], 15);
-  tiles = L.tileLayer("https://a.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    keepBuffer: 3,
-    updateWhenIdle: false,
-    attribution:
-      '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.fr/">OSM France</a>',
-  }).addTo(map);
-  tiles.on("tileerror", ({tile}) => {
-    if (tile.dataset.retried) {
-      note("Some streets failed to load. Check your connection.");
-      return;
-    }
-    tile.dataset.retried = "true";
-    setTimeout(() => {
-      if (tile.isConnected && !tile.naturalWidth && navigator.onLine) tile.src = tile.src;
-    }, 1800);
-  });
-}
+const map = L.map("map", {
+  zoomControl: false,
+  attributionControl: false,
+  minZoom: 1,
+  maxZoom: 19,
+}).setView([12.976, 77.5946], 14);
+L.control.attribution({ prefix: false }).addTo(map);
+const tiles = new Roads().addTo(map);
+tiles.on("tileunload", ({ tile }) => {
+  tile.disposed = true;
+  tile.vectorLayers = null;
+});
+tiles.on("tileerror", () =>
+  note("Roads couldn't load. Check your connection and tap GPS to retry."),
+);
 $("appearance").value = preference;
 function changeAppearance() {
-  const previous = mapStyle();
   applyAppearance();
-  if (raster || previous === mapStyle()) return;
-  map.setStyle(mapStyle(), {
-    // Carry the live driving route across basemap changes.
-    transformStyle(oldStyle, next) {
-      if (oldStyle?.sources.line) {
-        next.sources.line = oldStyle.sources.line;
-        next.layers.push(...oldStyle.layers.filter(layer => layer.source === "line"));
-      }
-      return next;
-    }
-  });
+  tiles.recolor();
 }
 $("appearance").onchange = (event) => {
   preference = event.target.value;
-  try { localStorage.setItem("appearance", preference); } catch {}
+  try {
+    localStorage.setItem("appearance", preference);
+  } catch {}
   changeAppearance();
 };
 systemDark.addEventListener("change", changeAppearance);
-const Marker = raster
-  ? class {
-      constructor({ element }) {
-        let node = element || el("div", "", "destination");
-        let size = node.className === "friend" ? 44 : 22;
-        this.marker = L.marker([0, 0], {
-          icon: L.divIcon({
-            html: node,
-            className: "custom-pin",
-            iconSize: [size, size],
-          }),
-        });
-      }
-      setLngLat(p) {
-        this.marker.setLatLng(latlng(p));
-        return this;
-      }
-      addTo(m) {
-        this.marker.addTo(m);
-        return this;
-      }
-      remove() {
-        this.marker.remove();
-      }
-    }
-  : maplibregl.Marker;
+class Marker {
+  constructor({ element }) {
+    let node = element || el("div", "", "destination");
+    let size = node.className === "friend" ? 44 : 22;
+    this.marker = L.marker([0, 0], {
+      icon: L.divIcon({
+        html: node,
+        className: "custom-pin",
+        iconSize: [size, size],
+      }),
+    });
+  }
+  setLngLat(p) {
+    this.marker.setLatLng(latlng(p));
+    return this;
+  }
+  addTo(m) {
+    this.marker.addTo(m);
+    return this;
+  }
+  remove() {
+    this.marker.remove();
+  }
+}
+
 $("plus").onclick = () => map.zoomIn();
 $("minus").onclick = () => map.zoomOut();
 $("about").onclick = () => $("info").showModal();
@@ -132,31 +91,33 @@ let here,
   lastRoute = 0;
 const me = new Marker({ element: el("div", "", "me") });
 const fresh = () => here && Date.now() - fix < 30000;
-const distance = (a, b) =>
-  raster
-    ? map.distance(latlng(a), latlng(b))
-    : new maplibregl.LngLat(...a).distanceTo(new maplibregl.LngLat(...b));
+const distance = (a, b) => map.distance(latlng(a), latlng(b));
 const fmt = (m) =>
   m >= 1000 ? (m / 1000).toFixed(1) + " km" : Math.round(m) + " m";
 const center = (p, zoom = 16) =>
-  raster
-    ? map.setView(map.unproject(map.project(latlng(p), zoom).add([
-        0, innerWidth < 740 ? Math.max(0, ($("sheet").offsetHeight - 38) / 2) : 0
-      ]), zoom), zoom, { animate: false })
-    : map.easeTo({
-        center: p,
-        zoom,
-        duration: 500,
-        offset: [0, innerWidth < 740 ? -$("sheet").offsetHeight / 2 : 0],
-      });
+  map.setView(
+    map.unproject(
+      map
+        .project(latlng(p), zoom)
+        .add([
+          0,
+          innerWidth < 740
+            ? Math.max(0, ($("sheet").offsetHeight - 38) / 2)
+            : 0,
+        ]),
+      zoom,
+    ),
+    zoom,
+    { animate: false },
+  );
 // The standalone iOS viewport can settle after the map is created.
 let resizeFrame;
 function syncViewport() {
   cancelAnimationFrame(resizeFrame);
   resizeFrame = requestAnimationFrame(() => {
     if (document.hidden) return;
-    if (raster) map.invalidateSize({ animate: false, pan: true });
-    else map.resize();
+    map.invalidateSize({ animate: false, pan: true });
+
     if (follow && fresh()) center(here, map.getZoom());
   });
 }
@@ -165,7 +126,7 @@ window.visualViewport?.addEventListener("resize", syncViewport);
 window.addEventListener("pageshow", syncViewport);
 document.addEventListener("visibilitychange", syncViewport);
 window.addEventListener("online", () => {
-  if (raster) tiles.redraw();
+  tiles.redraw();
   syncViewport();
 });
 map.on("dragstart", () => (follow = false));
@@ -173,9 +134,9 @@ function onGPS(pos) {
   here = [pos.coords.longitude, pos.coords.latitude];
   fix = pos.timestamp;
   me.setLngLat(here);
-  if (raster ? !map.hasLayer(me.marker) : !me.getElement().isConnected) me.addTo(map);
+  if (!map.hasLayer(me.marker)) me.addTo(map);
   $("status").textContent = "GPS · ±" + fmt(pos.coords.accuracy);
-  if (follow) center(here, active ? 17 : Math.max(map.getZoom(), 15));
+  if (follow) center(here, active ? 17 : map.getZoom());
   if (active) update();
   broadcast();
 }
@@ -202,6 +163,8 @@ function locate() {
 }
 $("locate").onclick = () => {
   follow = true;
+  if (document.querySelector(".leaflet-tile:not(.leaflet-tile-loaded)"))
+    tiles.redraw();
   locate();
   if (fresh()) center(here);
   else note("Waiting for location access…");
@@ -212,14 +175,8 @@ function reset() {
   trip = null;
   dest = null;
   pin?.remove();
-  if (raster) {
-    line?.remove();
-    line = null;
-  } else {
-    for (let id of ["path", "border"])
-      if (map.getLayer(id)) map.removeLayer(id);
-    if (map.getSource("line")) map.removeSource("line");
-  }
+  line?.remove();
+  line = null;
   $("details").replaceChildren();
   $("results").replaceChildren();
   $("query").value = "";
@@ -251,11 +208,7 @@ function select(coords, label) {
   center(coords);
 }
 map.on("click", (e) => {
-  if (!active)
-    select(
-      raster ? [e.latlng.lng, e.latlng.lat] : e.lngLat.toArray(),
-      "Dropped pin",
-    );
+  if (!active) select([e.latlng.lng, e.latlng.lat], "Dropped pin");
 });
 $("query").oninput = () => {
   epoch++;
@@ -307,30 +260,15 @@ $("search").onsubmit = async (e) => {
 };
 function fit(points) {
   follow = false;
-  if (raster)
-    return map.fitBounds(points.map(latlng), {
-      maxZoom: 16,
-      paddingTopLeft: [innerWidth < 740 ? 35 : 430, 90],
-      paddingBottomRight: [
-        50,
-        innerWidth < 740
-          ? Math.min(innerHeight * 0.5, $("sheet").offsetHeight + 45)
-          : 50,
-      ],
-    });
-  let bounds = new maplibregl.LngLatBounds();
-  points.forEach((p) => bounds.extend(p));
-  map.fitBounds(bounds, {
+  return map.fitBounds(points.map(latlng), {
     maxZoom: 16,
-    padding: {
-      top: 100,
-      right: 60,
-      bottom:
-        innerWidth < 740
-          ? Math.min(innerHeight * 0.55, $("sheet").offsetHeight + 65)
-          : 80,
-      left: innerWidth < 740 ? 40 : 450,
-    },
+    paddingTopLeft: [innerWidth < 740 ? 35 : 430, 90],
+    paddingBottomRight: [
+      50,
+      innerWidth < 740
+        ? Math.min(innerHeight * 0.5, $("sheet").offsetHeight + 45)
+        : 50,
+    ],
   });
 }
 function instruction(s) {
@@ -378,26 +316,11 @@ async function route(go) {
     if (!data.routes?.length) throw Error();
     let r = data.routes[0],
       points = r.geometry.coordinates;
-    if (raster) {
-      line?.remove();
-      line = L.polyline(points.map(latlng), {
-        weight: 7,
-        color: "#2563eb",
-      }).addTo(map);
-    } else if (!map.getSource("line")) {
-      map.addSource("line", { type: "geojson", data: r.geometry });
-      for (let [id, color, width] of [
-        ["border", "#1846ac", 9],
-        ["path", "#498cff", 6],
-      ])
-        map.addLayer({
-          id,
-          type: "line",
-          source: "line",
-          layout: { "line-cap": "round", "line-join": "round" },
-          paint: { "line-color": color, "line-width": width },
-        });
-    } else map.getSource("line").setData(r.geometry);
+    line?.remove();
+    line = L.polyline(points.map(latlng), {
+      weight: 5,
+      color: "#348cff",
+    }).addTo(map);
     trip = r;
     index = 0;
     $("notice").hidden = true;

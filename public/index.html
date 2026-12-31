@@ -13,24 +13,24 @@
     <meta name="theme-color" content="#eff2f6" />
     <script>
       const systemDark = matchMedia("(prefers-color-scheme: dark)");
-      let preference = "system";
-      try { preference = localStorage.getItem("appearance") || "system"; } catch {}
+      let preference = "dark";
+      try {
+        preference = localStorage.getItem("appearance") || "dark";
+      } catch {}
       function applyAppearance() {
-        const dark = preference === "dark" || (preference === "system" && systemDark.matches);
+        const dark =
+          preference === "dark" ||
+          (preference === "system" && systemDark.matches);
         document.documentElement.dataset.theme = dark ? "dark" : "light";
-        document.querySelector('meta[name="theme-color"]').content = dark ? "#101824" : "#eff2f6";
+        document.querySelector('meta[name="theme-color"]').content = dark
+          ? "#101824"
+          : "#eff2f6";
       }
       applyAppearance();
     </script>
     <title>ThaniVazhi · Street maps</title>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="icon" href="/icon.svg" />
-    <link
-      rel="stylesheet"
-      crossorigin="anonymous"
-      integrity="sha384-Nq6PQ+9vJPvw7U/VfDELyrWoGQMsy0gi6QShhaSrGzkpF5KkM40csg2leky+YMTd"
-      href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.1/dist/maplibre-gl.css"
-    />
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
@@ -43,20 +43,16 @@
       crossorigin="anonymous"
       integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"
     ></script>
-    <link rel="stylesheet" href="style.css?v=3" />
-    <script
-      defer
-      crossorigin="anonymous"
-      integrity="sha384-/L1njH4bbgNt9Uk3HwJ272N9fxJzRBQCxhtwGkZiqgl+Nxpq2ETUNZhNMNV1RgyW"
-      src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.1/dist/maplibre-gl.js"
-    ></script>
+    <link rel="stylesheet" href="style.css?v=4" />
+    <script defer src="reader.min.js"></script>
+    <script defer src="roads.js"></script>
     <script
       defer
       crossorigin="anonymous"
       integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu"
       src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"
     ></script>
-    <script defer src="app.js?v=3"></script>
+    <script defer src="app.js?v=4"></script>
   </head>
   <body>
     <main id="map"></main>
@@ -70,8 +66,8 @@
     <div id="tools">
       <label class="appearance" title="Map appearance">
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="9"/>
-          <path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z"/>
+          <circle cx="12" cy="12" r="9" />
+          <path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z" />
         </svg>
         <select id="appearance" aria-label="Map appearance">
           <option value="system">System</option>
@@ -144,7 +140,8 @@
         <button class="close">×</button>
       </div>
       <p>
-        Street maps from OpenStreetMap France or OpenFreeMap, © OpenMapTiles and OpenStreetMap
+        Orange dots indicate rail and metro locations. The blue dot is your GPS
+        position. Street data from OpenFreeMap, © OpenMapTiles and OpenStreetMap
         contributors. Map tiles reveal the area viewed. Photon receives
         submitted searches and an approximate map centre. OSRM receives route
         endpoints when you request driving directions.
