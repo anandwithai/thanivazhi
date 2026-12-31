@@ -6,6 +6,22 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="ThaniVazhi" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#eff2f6" />
+    <script>
+      const systemDark = matchMedia("(prefers-color-scheme: dark)");
+      let preference = "system";
+      try { preference = localStorage.getItem("appearance") || "system"; } catch {}
+      function applyAppearance() {
+        const dark = preference === "dark" || (preference === "system" && systemDark.matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        document.querySelector('meta[name="theme-color"]').content = dark ? "#101824" : "#eff2f6";
+      }
+      applyAppearance();
+    </script>
     <title>ThaniVazhi · Street maps</title>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="icon" href="/icon.svg" />
@@ -52,6 +68,17 @@
       ><span id="count">Friends</span>
     </button>
     <div id="tools">
+      <label class="appearance" title="Map appearance">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z"/>
+        </svg>
+        <select id="appearance" aria-label="Map appearance">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
       <button id="locate" aria-label="Find my location">
         <svg viewBox="0 0 24 24">
           <path fill="currentColor" d="M3 11L21 3l-8 18-2-8Z" />

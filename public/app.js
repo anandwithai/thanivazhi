@@ -20,11 +20,13 @@ function note(s) {
 let map,
   raster = false,
   line;
+const mapStyle = () => "https://tiles.openfreemap.org/styles/" +
+  (document.documentElement.dataset.theme === "dark" ? "dark" : "liberty");
 const latlng = (p) => [p[1], p[0]];
 try {
   map = new maplibregl.Map({
     container: "map",
-    style: "https://tiles.openfreemap.org/styles/liberty",
+    style: mapStyle(),
     center: [77.5946, 12.976],
     zoom: 14,
     pitchWithRotate: false,
@@ -48,6 +50,28 @@ try {
       '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
   }).addTo(map);
 }
+$("appearance").value = preference;
+function changeAppearance() {
+  const previous = mapStyle();
+  applyAppearance();
+  if (raster || previous === mapStyle()) return;
+  map.setStyle(mapStyle(), {
+    // Carry the live driving route across basemap changes.
+    transformStyle(oldStyle, next) {
+      if (oldStyle?.sources.line) {
+        next.sources.line = oldStyle.sources.line;
+        next.layers.push(...oldStyle.layers.filter(layer => layer.source === "line"));
+      }
+      return next;
+    }
+  });
+}
+$("appearance").onchange = (event) => {
+  preference = event.target.value;
+  try { localStorage.setItem("appearance", preference); } catch {}
+  changeAppearance();
+};
+systemDark.addEventListener("change", changeAppearance);
 const Marker = raster
   ? class {
       constructor({ element }) {
