@@ -457,3 +457,31 @@ small {
 .destination {
   background: #ff811b;
 }
+[data-theme="dark"] #map {
+  background: #081322;
+}
+[data-theme="dark"]
+  :is(
+    header,
+    #sheet,
+    #tools,
+    dialog,
+    #people:not(.active),
+    #tools button,
+    #results button
+  ) {
+  background: #0c192aef;
+  border-color: #284662;
+  box-shadow:
+    0 4px 20px #0004,
+    inset 0 0 0 1px #93d6ff1a;
+}
+[data-theme="dark"] form {
+  background: #162a41;
+}
+[data-theme="dark"] .me {
+  background: #24afff;
+  box-shadow:
+    0 0 0 9px #14aaff35,
+    0 0 20px #009dff;
+}

@@ -24,7 +24,7 @@ const map = L.map("map", {
   attributionControl: false,
   minZoom: 1,
   maxZoom: 19,
-}).setView([12.976, 77.5946], 14);
+}).setView([12.976, 77.5946], 15);
 L.control.attribution({ prefix: false }).addTo(map);
 const tiles = new Roads().addTo(map);
 tiles.on("tileunload", ({ tile }) => {

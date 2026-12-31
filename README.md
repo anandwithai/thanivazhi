@@ -14,7 +14,7 @@ Open Friends on both devices. The person requesting access enters the other devi
 
 ## Data and services
 
-Leaflet draws roads and orange railway points from OpenFreeMap vector tiles using Canvas. The bundled decoder uses @mapbox/vector-tile 2.0.4 and pbf 4.0.1, with licenses in public/reader-licenses.txt. Photon receives submitted queries and rounded map centre. OSRM receives driving endpoints, including when rerouting. PeerJS Cloud handles signaling. Network addresses may be visible to peers and providers. The application maintains no server-side account, GPS log or location database. Service providers may log requests. Use dedicated search, routing and signaling infrastructure before scaling beyond occasional personal tests.
+Leaflet draws labelled streets, neighbourhoods, landmarks, parks, water, buildings and orange railway points from OpenFreeMap vector tiles using Canvas. The bundled decoder uses @mapbox/vector-tile 2.0.4 and pbf 4.0.1, with licenses in public/reader-licenses.txt. Photon receives submitted queries and rounded map centre. OSRM receives driving endpoints, including when rerouting. PeerJS Cloud handles signaling. Network addresses may be visible to peers and providers. The application maintains no server-side account, GPS log or location database. Service providers may log requests. Use dedicated search, routing and signaling infrastructure before scaling beyond occasional personal tests.
 
 ## Smoke test
 
