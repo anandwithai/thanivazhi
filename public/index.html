@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>ThaniVazhi · Street maps</title>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="/icon.svg" />
+    <link
+      rel="stylesheet"
+      crossorigin="anonymous"
+      integrity="sha384-Nq6PQ+9vJPvw7U/VfDELyrWoGQMsy0gi6QShhaSrGzkpF5KkM40csg2leky+YMTd"
+      href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.1/dist/maplibre-gl.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+      crossorigin="anonymous"
+      integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"
+    />
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+      crossorigin="anonymous"
+      integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"
+    ></script>
+    <link rel="stylesheet" href="style.css" />
+    <script
+      defer
+      crossorigin="anonymous"
+      integrity="sha384-/L1njH4bbgNt9Uk3HwJ272N9fxJzRBQCxhtwGkZiqgl+Nxpq2ETUNZhNMNV1RgyW"
+      src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.1/dist/maplibre-gl.js"
+    ></script>
+    <script
+      defer
+      crossorigin="anonymous"
+      integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu"
+      src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"
+    ></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <main id="map"></main>
+    <header><img width="34" src="icon.svg" alt="" />ThaniVazhi</header>
+    <button id="people">
+      <svg viewBox="0 0 24 24">
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M2 20v-2a7 5 0 0114 0v2M16 5a3 3 0 010 6m2 3q4 1 4 6" /></svg
+      ><span id="count">Friends</span>
+    </button>
+    <div id="tools">
+      <button id="locate" aria-label="Find my location">
+        <svg viewBox="0 0 24 24">
+          <path fill="currentColor" d="M3 11L21 3l-8 18-2-8Z" />
+        </svg></button
+      ><button id="plus" aria-label="Zoom in">+</button
+      ><button id="minus" aria-label="Zoom out">−</button>
+    </div>
+    <section id="sheet">
+      <form id="search">
+        <svg viewBox="0 0 24 24">
+          <circle cx="10" cy="10" r="7" />
+          <path d="M15 15l6 6" /></svg
+        ><input
+          type="search"
+          id="query"
+          placeholder="Search for a place"
+          aria-label="Destination"
+          required
+          maxlength="150"
+        /><button aria-label="Search">→</button>
+      </form>
+      <div id="results"></div>
+      <div id="details"></div>
+      <footer>
+        <span id="status">Tap the map to drop a pin</span
+        ><button id="about">Map info</button>
+      </footer>
+    </section>
+    <div id="notice" role="status" hidden></div>
+    <dialog id="friends">
+      <div class="row">
+        <h2>Friends</h2>
+        <button class="close">×</button>
+      </div>
+      <p>
+        Send your code privately so a friend can request your location. Check
+        their code with them before approving. Codes identify this session only.
+      </p>
+      <div class="row">
+        <strong id="code">Connecting…</strong
+        ><button id="copy">Copy code</button>
+      </div>
+      <form id="join">
+        <input
+          id="other"
+          placeholder="Friend’s code"
+          aria-label="Friend’s code"
+          required
+          maxlength="20"
+        /><button>Request</button>
+      </form>
+      <div id="connections"></div>
+      <button id="fit">Show everyone</button>
+      <button id="stop">End session</button>
+      <p>
+        Sharing lasts up to 30 minutes. Keep both apps open. PeerJS connects
+        browsers and may reveal network addresses. No account or trip history.
+      </p>
+    </dialog>
+    <dialog id="info">
+      <div class="row">
+        <h2>Map info</h2>
+        <button class="close">×</button>
+      </div>
+      <p>
+        Street maps from OpenFreeMap, © OpenMapTiles and OpenStreetMap
+        contributors. Map tiles reveal the area viewed. Photon receives
+        submitted searches and an approximate map centre. OSRM receives route
+        endpoints when you request driving directions.
+      </p>
+      <p>
+        Routes are estimates without live traffic. Follow road signs and local
+        restrictions. Keep the app open for GPS updates. Sharing is off by
+        default. Friends you approve can save what they see.
+      </p>
+    </dialog>
+  </body>
+</html>
