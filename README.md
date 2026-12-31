@@ -14,7 +14,7 @@ Open Friends on both devices. The person requesting access enters the other devi
 
 ## Data and services
 
-Leaflet with standard OpenStreetMap tiles provides a fallback if WebGL fails. MapLibre GL JS displays OpenFreeMap Liberty with OpenMapTiles and OpenStreetMap data. Photon receives submitted queries and rounded map centre. OSRM receives driving endpoints, including when rerouting. PeerJS Cloud handles signaling. Network addresses may be visible to peers and providers. The application maintains no server-side account, GPS log or location database. Service providers may log requests. Use dedicated search, routing and signaling infrastructure before scaling beyond occasional personal tests.
+Leaflet with OpenStreetMap France tiles serves mobile devices and browsers without WebGL. MapLibre GL JS displays OpenFreeMap Liberty with OpenMapTiles and OpenStreetMap data. Photon receives submitted queries and rounded map centre. OSRM receives driving endpoints, including when rerouting. PeerJS Cloud handles signaling. Network addresses may be visible to peers and providers. The application maintains no server-side account, GPS log or location database. Service providers may log requests. Use dedicated search, routing and signaling infrastructure before scaling beyond occasional personal tests.
 
 ## Smoke test
 

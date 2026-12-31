@@ -18,12 +18,13 @@ function note(s) {
   timer = setTimeout(() => ($("notice").hidden = true), 4500);
 }
 let map,
-  raster = false,
+  raster = typeof L !== "undefined" && matchMedia("(max-width: 739px), (pointer: coarse)").matches,
+  tiles,
   line;
 const mapStyle = () => "https://tiles.openfreemap.org/styles/" +
   (document.documentElement.dataset.theme === "dark" ? "dark" : "liberty");
 const latlng = (p) => [p[1], p[0]];
-try {
+if (!raster) try {
   map = new maplibregl.Map({
     container: "map",
     style: mapStyle(),
@@ -41,14 +42,28 @@ try {
   });
 } catch {
   raster = true;
+}
+if (raster) {
   $("map").replaceChildren();
   $("map").className = "";
   map = L.map("map", { zoomControl: false }).setView([12.976, 77.5946], 15);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  tiles = L.tileLayer("https://a.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png", {
     maxZoom: 19,
+    keepBuffer: 3,
+    updateWhenIdle: false,
     attribution:
-      '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+      '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.fr/">OSM France</a>',
   }).addTo(map);
+  tiles.on("tileerror", ({tile}) => {
+    if (tile.dataset.retried) {
+      note("Some streets failed to load. Check your connection.");
+      return;
+    }
+    tile.dataset.retried = "true";
+    setTimeout(() => {
+      if (tile.isConnected && !tile.naturalWidth && navigator.onLine) tile.src = tile.src;
+    }, 1800);
+  });
 }
 $("appearance").value = preference;
 function changeAppearance() {
@@ -125,18 +140,40 @@ const fmt = (m) =>
   m >= 1000 ? (m / 1000).toFixed(1) + " km" : Math.round(m) + " m";
 const center = (p, zoom = 16) =>
   raster
-    ? map.setView(latlng(p), zoom)
+    ? map.setView(map.unproject(map.project(latlng(p), zoom).add([
+        0, innerWidth < 740 ? Math.max(0, ($("sheet").offsetHeight - 38) / 2) : 0
+      ]), zoom), zoom, { animate: false })
     : map.easeTo({
         center: p,
         zoom,
         duration: 500,
         offset: [0, innerWidth < 740 ? -$("sheet").offsetHeight / 2 : 0],
       });
+// The standalone iOS viewport can settle after the map is created.
+let resizeFrame;
+function syncViewport() {
+  cancelAnimationFrame(resizeFrame);
+  resizeFrame = requestAnimationFrame(() => {
+    if (document.hidden) return;
+    if (raster) map.invalidateSize({ animate: false, pan: true });
+    else map.resize();
+    if (follow && fresh()) center(here, map.getZoom());
+  });
+}
+new ResizeObserver(syncViewport).observe($("map"));
+window.visualViewport?.addEventListener("resize", syncViewport);
+window.addEventListener("pageshow", syncViewport);
+document.addEventListener("visibilitychange", syncViewport);
+window.addEventListener("online", () => {
+  if (raster) tiles.redraw();
+  syncViewport();
+});
 map.on("dragstart", () => (follow = false));
 function onGPS(pos) {
   here = [pos.coords.longitude, pos.coords.latitude];
   fix = pos.timestamp;
-  me.setLngLat(here).addTo(map);
+  me.setLngLat(here);
+  if (raster ? !map.hasLayer(me.marker) : !me.getElement().isConnected) me.addTo(map);
   $("status").textContent = "GPS · ±" + fmt(pos.coords.accuracy);
   if (follow) center(here, active ? 17 : Math.max(map.getZoom(), 15));
   if (active) update();

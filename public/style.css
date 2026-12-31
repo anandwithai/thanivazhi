@@ -14,8 +14,16 @@ body {
   --top: max(16px, env(safe-area-inset-top));
   --bottom: calc(30px + env(safe-area-inset-bottom));
 }
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
 #map {
-  position: absolute;
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
   inset: 0;
 }
 header,
@@ -309,7 +317,7 @@ small {
 [data-theme="dark"] .appearance { border-color: #33425a; }
 [data-theme="dark"] :is(#stop,.danger) { background: #502837; color: #ffacb9; }
 [data-theme="dark"] #map { background: #101824; }
-[data-theme="dark"] .leaflet-tile-pane {
+[data-theme="dark"] .leaflet-tile {
   filter: invert(1) hue-rotate(180deg) brightness(.88) contrast(.84) saturate(.75);
 }
 [data-theme="dark"] #map :is(.leaflet-control-attribution,.maplibregl-ctrl-attrib) {
@@ -317,3 +325,15 @@ small {
   color: #c8d7ef;
 }
 [data-theme="dark"] #map :is(.leaflet-control-attribution,.maplibregl-ctrl-attrib) a { color: #a6caff; }
+
+@media (max-width: 739px) {
+  header, #people { height: 44px; top: max(12px,env(safe-area-inset-top)); }
+  header { left: 12px; padding: 6px 13px 6px 6px; font-size: 18px; gap: 7px; }
+  header img { width: 32px; }
+  #people { right: 12px; padding: 0 12px; }
+  #sheet { left: 12px; width: calc(100% - 24px); padding: 10px; }
+  #tools { right: 12px; }
+  #tools button, .appearance { width: 44px; height: 44px; }
+  footer { margin-top: 6px; }
+  #map .leaflet-control-attribution { font-size: 10px; margin-bottom: env(safe-area-inset-bottom); }
+}
